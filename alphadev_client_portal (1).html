@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlphaDev Client Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f3ee;
+    --chrome: #c8c8c8;
+    --chrome-dark: #888;
+    --accent: #d4af37;
+    --accent-dim: #9a7f25;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --surface3: #222222;
+    --border: rgba(255,255,255,0.08);
+    --border-accent: rgba(212,175,55,0.3);
+    --text: #e8e6e0;
+    --text-muted: #888;
+    --success: #4caf7d;
+    --warning: #e2a84b;
+    --danger: #e24b4b;
+    --info: #4b8fe2;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ─────────── LOGIN SCREEN ─────────── */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .login-bg-lines {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .login-bg-lines line {
+    stroke: rgba(212,175,55,0.04);
+    stroke-width: 1;
+  }
+
+  .login-card {
+    width: 400px;
+    background: var(--surface);
+    border: 0.5px solid var(--border-accent);
+    border-radius: 4px;
+    padding: 48px 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .login-logo {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .login-logo .wordmark {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 6px;
+    background: linear-gradient(180deg, #fff 0%, #aaa 50%, #444 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .login-logo .sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  .login-title {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 32px;
+    letter-spacing: 0.5px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .field input {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 2px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus {
+    border-color: var(--accent-dim);
+  }
+
+  .login-btn {
+    width: 100%;
+    margin-top: 8px;
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    border-radius: 2px;
+    padding: 13px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .login-btn:hover { opacity: 0.88; }
+  .login-btn:active { transform: scale(0.99); }
+
+  .login-error {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--danger);
+    min-height: 18px;
+  }
+
+  /* ─────────── PORTAL APP ─────────── */
+  #app { display: none; position: relative; z-index: 1; }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 0.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .sidebar-logo .wordmark {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 4px;
+    background: linear-gradient(180deg, #fff 0%, #888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .sidebar-logo .sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+
+  .sidebar-client {
+    padding: 16px 24px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .client-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--surface3);
+    border: 0.5px solid var(--border-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .client-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .client-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .nav {
+    flex: 1;
+    padding: 16px 0;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 24px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(212,175,55,0.05);
+  }
+
+  .nav-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 0.5px solid var(--border);
+  }
+
+  .logout-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.15s;
+    background: none;
+    border: none;
+  }
+
+  .logout-btn:hover { color: var(--danger); }
+
+  /* MAIN CONTENT */
+  .main {
+    margin-left: 220px;
+    min-height: 100vh;
+    padding: 40px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* PAGE HEADER */
+  .page-header {
+    margin-bottom: 36px;
+  }
+
+  .page-header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 4px;
+    background: linear-gradient(180deg, #fff 0%, #888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .page-header p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  /* STAT CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.4), transparent);
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* PROJECT CARD */
+  .project-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .project-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .project-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .project-type {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    letter-spacing: 1px;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  .badge-active { background: rgba(76,175,125,0.12); color: var(--success); border: 0.5px solid rgba(76,175,125,0.25); }
+  .badge-review { background: rgba(226,168,75,0.12); color: var(--warning); border: 0.5px solid rgba(226,168,75,0.25); }
+  .badge-pending { background: rgba(136,136,136,0.12); color: var(--text-muted); border: 0.5px solid rgba(136,136,136,0.2); }
+  .badge-paid { background: rgba(76,175,125,0.12); color: var(--success); border: 0.5px solid rgba(76,175,125,0.25); }
+  .badge-due { background: rgba(226,80,80,0.12); color: var(--danger); border: 0.5px solid rgba(226,80,80,0.25); }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    margin: 16px 0 8px;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  /* MILESTONES */
+  .milestones {
+    margin-top: 20px;
+    display: flex;
+    gap: 0;
+  }
+
+  .milestone {
+    flex: 1;
+    position: relative;
+    padding-top: 28px;
+    text-align: center;
+  }
+
+  .milestone::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .milestone:first-child::before { left: 50%; }
+  .milestone:last-child::before { right: 50%; }
+
+  .milestone-dot {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+  }
+
+  .milestone-dot.done { background: var(--accent); border-color: var(--accent); }
+  .milestone-dot.current { background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 0 8px rgba(212,175,55,0.4); }
+
+  .milestone-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+  }
+
+  .milestone.done .milestone-label { color: var(--accent-dim); }
+  .milestone.current .milestone-label { color: var(--accent); }
+
+  /* INVOICES */
+  .invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .invoice-table th {
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding: 0 16px 12px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .invoice-table td {
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+
+  .invoice-table tr:last-child td { border-bottom: none; }
+
+  .invoice-table tr:hover td { background: var(--surface2); }
+
+  .inv-ref {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .pay-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 2px;
+    border: 0.5px solid var(--accent-dim);
+    color: var(--accent);
+    background: rgba(212,175,55,0.05);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .pay-btn:hover { background: rgba(212,175,55,0.12); }
+
+  /* MESSAGES */
+  .messages-wrap {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    max-width: 700px;
+  }
+
+  .message-thread {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    max-height: 420px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .thread-header {
+    padding: 16px 20px;
+    border-bottom: 0.5px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .thread-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .thread-messages::-webkit-scrollbar { width: 4px; }
+  .thread-messages::-webkit-scrollbar-track { background: transparent; }
+  .thread-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    max-width: 75%;
+  }
+
+  .msg-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 2px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .msg.incoming .msg-bubble {
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    border-radius: 0 6px 6px 6px;
+  }
+
+  .msg.outgoing {
+    align-self: flex-end;
+  }
+
+  .msg.outgoing .msg-meta { text-align: right; color: var(--accent-dim); }
+
+  .msg.outgoing .msg-bubble {
+    background: rgba(212,175,55,0.08);
+    border: 0.5px solid var(--border-accent);
+    color: var(--text);
+    border-radius: 6px 0 6px 6px;
+  }
+
+  .compose-area {
+    padding: 16px 20px;
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .compose-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 2px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    resize: none;
+    outline: none;
+    min-height: 40px;
+    max-height: 100px;
+    transition: border-color 0.2s;
+  }
+
+  .compose-input:focus { border-color: var(--accent-dim); }
+
+  .send-btn {
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    border-radius: 2px;
+    padding: 10px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  .send-btn:hover { opacity: 0.85; }
+
+  /* SECTION CARD */
+  .section-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    padding: 16px 24px;
+    border-bottom: 0.5px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ADMIN PANEL */
+  #admin-panel {
+    display: none;
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 340px;
+    background: var(--surface);
+    border-left: 0.5px solid var(--border-accent);
+    z-index: 200;
+    flex-direction: column;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+  #admin-panel.open { display: flex; }
+
+  .admin-header {
+    padding: 24px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .admin-header h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 18px;
+    transition: color 0.15s;
+  }
+
+  .close-btn:hover { color: var(--text); }
+
+  .admin-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  .admin-section { margin-bottom: 28px; }
+
+  .admin-section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--accent-dim);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .admin-field { margin-bottom: 12px; }
+
+  .admin-field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .admin-field input, .admin-field select, .admin-field textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 2px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .admin-field textarea { resize: vertical; min-height: 70px; }
+
+  .admin-field input:focus, .admin-field select:focus { border-color: var(--accent-dim); }
+
+  .admin-field select option { background: var(--surface2); }
+
+  .client-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 2px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .client-list-item .cl-name { font-weight: 500; }
+  .client-list-item .cl-user { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-muted); }
+
+  .admin-btn {
+    width: 100%;
+    padding: 10px;
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.15s;
+    margin-top: 8px;
+  }
+
+  .admin-btn:hover { opacity: 0.85; }
+
+  .admin-btn-secondary {
+    background: transparent;
+    color: var(--text-muted);
+    border: 0.5px solid var(--border);
+    margin-top: 4px;
+  }
+
+  .admin-btn-secondary:hover { color: var(--text); background: var(--surface2); opacity: 1; }
+
+  /* TOGGLE ADMIN BTN */
+  .admin-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    border-radius: 2px;
+    padding: 10px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: 500;
+    z-index: 300;
+    display: none;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 220px;
+    right: 0;
+    height: 52px;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 40px;
+    z-index: 50;
+    gap: 16px;
+  }
+
+  .topbar-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .topbar-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 6px rgba(76,175,125,0.5);
+  }
+
+  .main { padding-top: 92px; }
+
+  .unread-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .payment-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 400;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .payment-modal-overlay.open { display: flex; }
+
+  .payment-modal {
+    background: var(--surface);
+    border: 0.5px solid var(--border-accent);
+    border-radius: 4px;
+    padding: 32px;
+    width: 380px;
+    position: relative;
+  }
+
+  .payment-modal h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+
+  .payment-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .payment-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    line-height: 1.6;
+    background: var(--surface2);
+    padding: 12px;
+    border-radius: 2px;
+    border: 0.5px solid var(--border);
+  }
+
+  .payment-btns { display: flex; gap: 10px; }
+
+  .confirm-pay-btn {
+    flex: 1;
+    padding: 11px;
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .cancel-pay-btn {
+    padding: 11px 16px;
+    background: transparent;
+    color: var(--text-muted);
+    border: 0.5px solid var(--border);
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+
+  .success-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--success);
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    z-index: 500;
+    transition: transform 0.3s ease;
+  }
+
+  .success-toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="login-screen">
+  <svg class="login-bg-lines" viewBox="0 0 1200 800" preserveAspectRatio="none">
+    <defs>
+      <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+        <path d="M60 0L0 0 0 60" fill="none" stroke="rgba(212,175,55,0.04)" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#grid)"/>
+  </svg>
+
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="wordmark">ALPHA DEV</div>
+      <div class="sub">CLIENT PORTAL</div>
+    </div>
+    <p class="login-title">Sign in to your project dashboard</p>
+
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="your.username" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••">
+    </div>
+    <button class="login-btn" onclick="attemptLogin()">Access Portal</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-dot"></div>
+    <div class="topbar-time" id="topbar-time">—</div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="wordmark">ALPHA DEV</div>
+      <div class="sub">CLIENT PORTAL</div>
+    </div>
+    <div class="sidebar-client">
+      <div class="client-avatar" id="client-avatar">—</div>
+      <div class="client-name" id="client-name-display">—</div>
+      <div class="client-label">ACTIVE CLIENT</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="navigate('projects')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+        Projects
+      </div>
+      <div class="nav-item" onclick="navigate('invoices')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="1" width="12" height="14" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <line x1="5" y1="5" x2="11" y2="5" stroke="currentColor" stroke-width="1"/>
+          <line x1="5" y1="8" x2="11" y2="8" stroke="currentColor" stroke-width="1"/>
+          <line x1="5" y1="11" x2="8" y2="11" stroke="currentColor" stroke-width="1"/>
+        </svg>
+        Invoices
+        <div class="unread-dot" id="invoice-dot"></div>
+      </div>
+      <div class="nav-item" onclick="navigate('messages')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <path d="M2 2h12v9H9l-3 3V11H2V2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+        </svg>
+        Messages
+        <div class="unread-dot" id="msg-dot" style="display:none"></div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">← Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- PROJECTS PAGE -->
+    <div class="page active" id="page-projects">
+      <div class="page-header">
+        <h1>Projects</h1>
+        <p>Your active and recent project status</p>
+      </div>
+
+      <div class="stats-grid" id="stats-grid"></div>
+      <div id="projects-list"></div>
+    </div>
+
+    <!-- INVOICES PAGE -->
+    <div class="page" id="page-invoices">
+      <div class="page-header">
+        <h1>Invoices</h1>
+        <p>Billing history and outstanding payments</p>
+      </div>
+      <div class="section-card">
+        <div class="section-title">
+          <span>Invoice History</span>
+        </div>
+        <table class="invoice-table" id="invoice-table">
+          <thead>
+            <tr>
+              <th>Ref</th>
+              <th>Description</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="invoice-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MESSAGES PAGE -->
+    <div class="page" id="page-messages">
+      <div class="page-header">
+        <h1>Messages</h1>
+        <p>Direct communication with the AlphaDev team</p>
+      </div>
+      <div class="messages-wrap">
+        <div class="message-thread">
+          <div class="thread-header">Conversation with Neo — AlphaDev</div>
+          <div class="thread-messages" id="thread-messages"></div>
+          <div class="compose-area">
+            <textarea class="compose-input" id="compose-input" placeholder="Type your message..." rows="1" onkeydown="handleCompose(event)"></textarea>
+            <button class="send-btn" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Admin Panel -->
+<div id="admin-panel">
+  <div class="admin-header">
+    <h2>ADMIN</h2>
+    <button class="close-btn" onclick="closeAdmin()">✕</button>
+  </div>
+  <div class="admin-body">
+
+    <div class="admin-section">
+      <div class="admin-section-title">Client Accounts</div>
+      <div id="client-list"></div>
+      <button class="admin-btn admin-btn-secondary" onclick="showAddClient()">+ Add New Client</button>
+    </div>
+
+    <div id="add-client-form" style="display:none">
+      <div class="admin-section">
+        <div class="admin-section-title">New Client</div>
+        <div class="admin-field">
+          <label>Client Name</label>
+          <input type="text" id="new-client-name" placeholder="Acme Corp">
+        </div>
+        <div class="admin-field">
+          <label>Username</label>
+          <input type="text" id="new-client-user" placeholder="acme">
+        </div>
+        <div class="admin-field">
+          <label>Password</label>
+          <input type="password" id="new-client-pass" placeholder="••••••••">
+        </div>
+        <button class="admin-btn" onclick="addClient()">Create Account</button>
+        <button class="admin-btn admin-btn-secondary" onclick="document.getElementById('add-client-form').style.display='none'">Cancel</button>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <div class="admin-section-title">Add Project</div>
+      <div class="admin-field">
+        <label>Client</label>
+        <select id="proj-client-select"></select>
+      </div>
+      <div class="admin-field">
+        <label>Project Name</label>
+        <input type="text" id="proj-name" placeholder="Website Redesign">
+      </div>
+      <div class="admin-field">
+        <label>Type</label>
+        <input type="text" id="proj-type" placeholder="Web Development">
+      </div>
+      <div class="admin-field">
+        <label>Progress %</label>
+        <input type="number" id="proj-progress" min="0" max="100" value="0">
+      </div>
+      <div class="admin-field">
+        <label>Status</label>
+        <select id="proj-status">
+          <option value="active">Active</option>
+          <option value="review">In Review</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+      <button class="admin-btn" onclick="addProject()">Add Project</button>
+    </div>
+
+    <div class="admin-section">
+      <div class="admin-section-title">Add Invoice</div>
+      <div class="admin-field">
+        <label>Client</label>
+        <select id="inv-client-select"></select>
+      </div>
+      <div class="admin-field">
+        <label>Description</label>
+        <input type="text" id="inv-desc" placeholder="Website Design — Phase 1">
+      </div>
+      <div class="admin-field">
+        <label>Amount (R)</label>
+        <input type="number" id="inv-amount" placeholder="5000">
+      </div>
+      <div class="admin-field">
+        <label>Status</label>
+        <select id="inv-status">
+          <option value="due">Due</option>
+          <option value="paid">Paid</option>
+        </select>
+      </div>
+      <button class="admin-btn" onclick="addInvoice()">Add Invoice</button>
+    </div>
+
+    <div class="admin-section">
+      <div class="admin-section-title">Send Message</div>
+      <div class="admin-field">
+        <label>Client</label>
+        <select id="msg-client-select"></select>
+      </div>
+      <div class="admin-field">
+        <label>Message</label>
+        <textarea id="admin-msg" placeholder="Your project is live!"></textarea>
+      </div>
+      <button class="admin-btn" onclick="adminSendMsg()">Send Message</button>
+    </div>
+
+  </div>
+</div>
+
+<button class="admin-toggle" id="admin-toggle-btn" onclick="openAdmin()">⚙ Admin</button>
+
+<!-- Payment Modal -->
+<div class="payment-modal-overlay" id="payment-overlay">
+  <div class="payment-modal">
+    <h3>Confirm Payment</h3>
+    <div class="payment-amount" id="pay-amount-display">R 0</div>
+    <div class="payment-note" id="pay-desc-display">
+      Payment will be processed. You will receive a confirmation email once the invoice is marked as paid.
+    </div>
+    <div class="payment-btns">
+      <button class="confirm-pay-btn" onclick="confirmPayment()">Confirm Payment</button>
+      <button class="cancel-pay-btn" onclick="closePayment()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="success-toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+const ADMIN_USER = 'neo';
+const ADMIN_PASS = 'alphadev2025';
+let currentUser = null;
+let pendingPayment = null;
+
+let db = JSON.parse(localStorage.getItem('alphadev_db') || 'null') || {
+  clients: [
+    {
+      id: 'c1',
+      name: 'Lebo Mokoena',
+      username: 'lebo',
+      password: 'lebo123',
+      projects: [
+        { id: 'p1', name: 'E-Commerce Store', type: 'Web Development', progress: 65, status: 'active',
+          milestones: ['Discovery','Design','Development','Testing','Launch'] }
+      ],
+      invoices: [
+        { id: 'inv001', desc: 'Design Deposit — 50%', date: '2025-03-15', amount: 3500, status: 'paid' },
+        { id: 'inv002', desc: 'Development Phase 1', date: '2025-04-20', amount: 4500, status: 'due' }
+      ],
+      messages: [
+        { from: 'neo', text: 'Welcome to your AlphaDev portal! Your project is underway.', time: '10:00 AM' },
+        { from: 'client', text: 'Looks great, thank you!', time: '10:32 AM' },
+        { from: 'neo', text: 'Development is 65% complete. On track for end of month launch.', time: 'Yesterday' }
+      ]
+    },
+    {
+      id: 'c2',
+      name: 'Thabo Nkosi',
+      username: 'thabo',
+      password: 'thabo456',
+      projects: [
+        { id: 'p2', name: 'Corporate Website', type: 'Web Design & Dev', progress: 100, status: 'review',
+          milestones: ['Discovery','Design','Development','Testing','Launch'] }
+      ],
+      invoices: [
+        { id: 'inv003', desc: 'Full Project — Corporate Site', date: '2025-04-01', amount: 8000, status: 'paid' },
+        { id: 'inv004', desc: 'Maintenance Retainer — May', date: '2025-05-01', amount: 800, status: 'due' }
+      ],
+      messages: [
+        { from: 'neo', text: 'Your site is complete and ready for final review!', time: '9:00 AM' }
+      ]
+    }
+  ]
+};
+
+function saveDB() {
+  localStorage.setItem('alphadev_db', JSON.stringify(db));
+}
+
+// ── AUTH ──
+function attemptLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+
+  if (user === ADMIN_USER && pass === ADMIN_PASS) {
+    currentUser = { isAdmin: true };
+    showApp(null);
+    return;
+  }
+
+  const client = db.clients.find(c => c.username === user && c.password === pass);
+  if (client) {
+    currentUser = { isAdmin: false, client };
+    showApp(client);
+  } else {
+    err.textContent = 'Invalid username or password.';
+    setTimeout(() => err.textContent = '', 3000);
+  }
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') attemptLogin();
+});
+
+function showApp(client) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  if (currentUser.isAdmin) {
+    document.getElementById('admin-toggle-btn').style.display = 'block';
+    document.getElementById('client-avatar').textContent = 'AD';
+    document.getElementById('client-name-display').textContent = 'Neo Qhu';
+    // Show all clients in admin view
+    renderAdminProjects();
+    renderAdminInvoices();
+    renderAdminMessages();
+    renderAdminPanel();
+  } else {
+    document.getElementById('client-avatar').textContent = client.name.split(' ').map(n=>n[0]).join('').slice(0,2);
+    document.getElementById('client-name-display').textContent = client.name;
+    renderProjects(client);
+    renderInvoices(client);
+    renderMessages(client);
+  }
+
+  startClock();
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  closeAdmin();
+}
+
+// ── NAVIGATION ──
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick').includes(page)) n.classList.add('active');
+  });
+  if (page === 'messages') document.getElementById('msg-dot').style.display = 'none';
+}
+
+// ── PROJECTS ──
+function renderProjects(client) {
+  const stats = document.getElementById('stats-grid');
+  const total = client.projects.length;
+  const active = client.projects.filter(p => p.status === 'active').length;
+  const avgProgress = Math.round(client.projects.reduce((s,p) => s + p.progress, 0) / (total||1));
+  stats.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Projects</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-value">${active}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Completion</div><div class="stat-value">${avgProgress}%</div></div>
+  `;
+
+  const list = document.getElementById('projects-list');
+  list.innerHTML = client.projects.map(p => projectCard(p)).join('');
+}
+
+function projectCard(p) {
+  const statusMap = { active: 'badge-active', review: 'badge-review', pending: 'badge-pending' };
+  const statusLabel = { active: 'Active', review: 'In Review', pending: 'Pending' };
+  const ms = p.milestones || ['Discovery','Design','Development','Testing','Launch'];
+  const done = Math.floor((p.progress / 100) * ms.length);
+  const msHtml = ms.map((m,i) => {
+    const cls = i < done ? 'done' : i === done && p.progress < 100 ? 'current' : '';
+    return `<div class="milestone ${cls}"><div class="milestone-dot ${cls}"></div><div class="milestone-label">${m}</div></div>`;
+  }).join('');
+
+  return `
+  <div class="project-card">
+    <div class="project-header">
+      <div>
+        <div class="project-name">${p.name}</div>
+        <div class="project-type">${p.type}</div>
+      </div>
+      <span class="badge ${statusMap[p.status]}">${statusLabel[p.status]}</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Progress</span><span>${p.progress}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${p.progress}%"></div></div>
+    </div>
+    <div class="milestones">${msHtml}</div>
+  </div>`;
+}
+
+function renderAdminProjects() {
+  const stats = document.getElementById('stats-grid');
+  const allProjects = db.clients.flatMap(c => c.projects);
+  stats.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Clients</div><div class="stat-value">${db.clients.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Active Projects</div><div class="stat-value">${allProjects.filter(p=>p.status==='active').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Projects</div><div class="stat-value">${allProjects.length}</div></div>
+  `;
+  const list = document.getElementById('projects-list');
+  list.innerHTML = db.clients.map(c =>
+    `<div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--accent-dim);text-transform:uppercase;margin:20px 0 10px">${c.name}</div>`
+    + c.projects.map(p => projectCard(p)).join('')
+  ).join('');
+}
+
+// ── INVOICES ──
+function renderInvoices(client) {
+  const hasDue = client.invoices.some(i => i.status === 'due');
+  document.getElementById('invoice-dot').style.display = hasDue ? 'block' : 'none';
+
+  const tbody = document.getElementById('invoice-tbody');
+  tbody.innerHTML = client.invoices.map(inv => `
+    <tr>
+      <td class="inv-ref">#${inv.id}</td>
+      <td>${inv.desc}</td>
+      <td style="color:var(--text-muted)">${inv.date}</td>
+      <td style="font-family:'DM Mono',monospace;font-weight:500">R ${inv.amount.toLocaleString()}</td>
+      <td><span class="badge ${inv.status === 'paid' ? 'badge-paid' : 'badge-due'}">${inv.status}</span></td>
+      <td>${inv.status === 'due' ? `<button class="pay-btn" onclick="openPayment('${inv.id}','${client.id}')">Pay Now</button>` : ''}</td>
+    </tr>
+  `).join('');
+}
+
+function renderAdminInvoices() {
+  const all = db.clients.flatMap(c => c.invoices.map(i => ({...i, clientName: c.name})));
+  const hasDue = all.some(i => i.status === 'due');
+  document.getElementById('invoice-dot').style.display = hasDue ? 'block' : 'none';
+  const tbody = document.getElementById('invoice-tbody');
+  tbody.innerHTML = all.map(inv => `
+    <tr>
+      <td class="inv-ref">#${inv.id}</td>
+      <td>${inv.desc} <span style="color:var(--text-muted);font-size:11px">(${inv.clientName})</span></td>
+      <td style="color:var(--text-muted)">${inv.date}</td>
+      <td style="font-family:'DM Mono',monospace;font-weight:500">R ${inv.amount.toLocaleString()}</td>
+      <td><span class="badge ${inv.status === 'paid' ? 'badge-paid' : 'badge-due'}">${inv.status}</span></td>
+      <td></td>
+    </tr>
+  `).join('');
+}
+
+function openPayment(invId, clientId) {
+  const client = db.clients.find(c => c.id === clientId);
+  const inv = client.invoices.find(i => i.id === invId);
+  pendingPayment = { invId, clientId };
+  document.getElementById('pay-amount-display').textContent = `R ${inv.amount.toLocaleString()}`;
+  document.getElementById('pay-desc-display').textContent = `${inv.desc} — Invoice #${inv.id}. Please confirm to notify AlphaDev of your payment.`;
+  document.getElementById('payment-overlay').classList.add('open');
+}
+
+function closePayment() {
+  document.getElementById('payment-overlay').classList.remove('open');
+  pendingPayment = null;
+}
+
+function confirmPayment() {
+  if (!pendingPayment) return;
+  const client = db.clients.find(c => c.id === pendingPayment.clientId);
+  const inv = client.invoices.find(i => i.id === pendingPayment.invId);
+  inv.status = 'paid';
+  saveDB();
+  closePayment();
+  renderInvoices(client);
+  showToast('Payment request sent!');
+}
+
+// ── MESSAGES ──
+function renderMessages(client) {
+  const thread = document.getElementById('thread-messages');
+  thread.innerHTML = client.messages.map(m => `
+    <div class="msg ${m.from === 'client' ? 'outgoing' : 'incoming'}">
+      <div class="msg-meta">${m.from === 'client' ? 'You' : 'Neo — AlphaDev'} · ${m.time}</div>
+      <div class="msg-bubble">${m.text}</div>
+    </div>
+  `).join('');
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function renderAdminMessages() {
+  // show first client's messages by default
+  if (db.clients[0]) renderMessages(db.clients[0]);
+}
+
+function sendMessage() {
+  const input = document.getElementById('compose-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const client = currentUser.isAdmin ? db.clients[0] : currentUser.client;
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+  client.messages.push({ from: 'client', text, time });
+  saveDB();
+  renderMessages(client);
+  input.value = '';
+  showToast('Message sent!');
+}
+
+function handleCompose(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+// ── ADMIN PANEL ──
+function renderAdminPanel() {
+  const clientList = document.getElementById('client-list');
+  clientList.innerHTML = db.clients.map(c => `
+    <div class="client-list-item">
+      <div><div class="cl-name">${c.name}</div><div class="cl-user">@${c.username}</div></div>
+      <span class="badge badge-active">${c.projects.length} proj</span>
+    </div>
+  `).join('');
+
+  ['proj-client-select','inv-client-select','msg-client-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) sel.innerHTML = db.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  });
+}
+
+function openAdmin() {
+  document.getElementById('admin-panel').classList.add('open');
+  renderAdminPanel();
+}
+
+function closeAdmin() {
+  document.getElementById('admin-panel').classList.remove('open');
+}
+
+function showAddClient() {
+  document.getElementById('add-client-form').style.display = 'block';
+}
+
+function addClient() {
+  const name = document.getElementById('new-client-name').value.trim();
+  const user = document.getElementById('new-client-user').value.trim();
+  const pass = document.getElementById('new-client-pass').value;
+  if (!name || !user || !pass) return;
+
+  db.clients.push({
+    id: 'c' + Date.now(),
+    name, username: user, password: pass,
+    projects: [], invoices: [],
+    messages: [{ from: 'neo', text: `Welcome ${name}! Your AlphaDev portal is ready.`, time: new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'}) }]
+  });
+  saveDB();
+  renderAdminPanel();
+  document.getElementById('add-client-form').style.display = 'none';
+  ['new-client-name','new-client-user','new-client-pass'].forEach(id => document.getElementById(id).value = '');
+  showToast('Client account created!');
+}
+
+function addProject() {
+  const cid = document.getElementById('proj-client-select').value;
+  const name = document.getElementById('proj-name').value.trim();
+  const type = document.getElementById('proj-type').value.trim();
+  const progress = parseInt(document.getElementById('proj-progress').value) || 0;
+  const status = document.getElementById('proj-status').value;
+  if (!name) return;
+
+  const client = db.clients.find(c => c.id === cid);
+  client.projects.push({
+    id: 'p' + Date.now(), name, type, progress, status,
+    milestones: ['Discovery','Design','Development','Testing','Launch']
+  });
+  saveDB();
+  renderAdminProjects();
+  showToast('Project added!');
+}
+
+function addInvoice() {
+  const cid = document.getElementById('inv-client-select').value;
+  const desc = document.getElementById('inv-desc').value.trim();
+  const amount = parseInt(document.getElementById('inv-amount').value) || 0;
+  const status = document.getElementById('inv-status').value;
+  if (!desc || !amount) return;
+
+  const client = db.clients.find(c => c.id === cid);
+  const today = new Date().toISOString().split('T')[0];
+  client.invoices.push({ id: 'inv' + Date.now(), desc, date: today, amount, status });
+  saveDB();
+  renderAdminInvoices();
+  showToast('Invoice added!');
+}
+
+function adminSendMsg() {
+  const cid = document.getElementById('msg-client-select').value;
+  const text = document.getElementById('admin-msg').value.trim();
+  if (!text) return;
+
+  const client = db.clients.find(c => c.id === cid);
+  const time = new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
+  client.messages.push({ from: 'neo', text, time });
+  saveDB();
+  document.getElementById('admin-msg').value = '';
+  showToast('Message sent to ' + client.name);
+}
+
+// ── UTILS ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function startClock() {
+  const update = () => {
+    document.getElementById('topbar-time').textContent =
+      new Date().toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
+  update();
+  setInterval(update, 1000);
+}
+</script>
+</body>
+</html>
